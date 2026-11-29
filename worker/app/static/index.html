@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5f0">
+  <title>Lessonline — Make an annotated lesson video</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f5f0;
+      --white: #fffefa;
+      --ink: #202b2a;
+      --muted: #747d78;
+      --green: #234b42;
+      --green-2: #dce9e1;
+      --coral: #e36e59;
+      --coral-soft: #f8e5dd;
+      --shadow: 0 24px 70px rgba(41, 51, 45, .08);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      min-width: 320px;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 88% 0%, rgba(239, 220, 171, .30), transparent 31rem),
+        var(--paper);
+    }
+    button, input, select { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    .page { width: min(1120px, calc(100% - 44px)); margin: 0 auto; padding: 28px 0 64px; }
+    .workspace { width: min(760px, 100%); margin: 0 auto; }
+    .card { border: 1px solid rgba(224, 224, 214, .9); border-radius: 22px; background: var(--white); box-shadow: var(--shadow); }
+    .form-card { padding: 28px; }
+    .card-heading { margin-bottom: 23px; }
+    .card-heading h2 { margin: 0 0 7px; font-size: 20px; letter-spacing: -.035em; }
+    .card-heading p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .field-block { margin-top: 20px; }
+    .field-label { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 9px; font-size: 13px; font-weight: 700; }
+    .field-label small { color: #8a918b; font-size: 11px; font-weight: 500; }
+    .dropzone { position: relative; display: flex; min-height: 112px; align-items: center; gap: 15px; padding: 17px; border: 1px dashed #cbd2ca; border-radius: 15px; background: #fbfcf8; cursor: pointer; transition: border-color .16s, background .16s, transform .16s; }
+    .dropzone:hover, .dropzone.is-over { border-color: var(--green); background: #f3f8f3; }
+    .dropzone.is-over { transform: translateY(-1px); }
+    .drop-icon { display: grid; flex: 0 0 46px; width: 46px; height: 46px; place-items: center; border-radius: 13px; color: var(--green); background: var(--green-2); }
+    .drop-icon.audio { color: #a45340; background: var(--coral-soft); }
+    .drop-copy { min-width: 0; flex: 1; }
+    .drop-title { display: block; overflow: hidden; color: #293530; font-size: 13px; font-weight: 690; text-overflow: ellipsis; white-space: nowrap; }
+    .drop-subtitle { display: block; margin-top: 5px; color: #838b85; font-size: 11px; line-height: 1.45; }
+    .choose-pill { flex: 0 0 auto; padding: 8px 11px; border: 1px solid #e4e6de; border-radius: 9px; color: #34453d; background: white; font-size: 11px; font-weight: 700; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); border: 0; }
+    .pdf-page { display: none; margin-top: 10px; padding: 12px 14px; border: 1px solid #eee7d8; border-radius: 12px; background: #fbf8f0; }
+    .pdf-page.visible { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .pdf-page label { color: #536059; font-size: 12px; font-weight: 660; }
+    .page-input { width: 76px; padding: 8px 9px; border: 1px solid #dadfd7; border-radius: 8px; color: var(--ink); background: white; }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; margin-top: 21px; }
+    .control label { display: block; margin-bottom: 8px; color: #58635d; font-size: 12px; font-weight: 660; }
+    .control select { width: 100%; min-height: 43px; padding: 0 12px; border: 1px solid #dfe2da; border-radius: 10px; color: #334039; background: #fff; outline: none; }
+    .control select:focus, .page-input:focus { border-color: #5f8b78; box-shadow: 0 0 0 3px rgba(78, 128, 103, .13); outline: none; }
+    .privacy-note { display: flex; gap: 8px; align-items: flex-start; margin: 17px 0 0; color: #7b847e; font-size: 11px; line-height: 1.5; }
+    .privacy-note svg { flex: 0 0 14px; margin-top: 1px; color: #688574; }
+    .submit { display: flex; width: 100%; min-height: 52px; justify-content: center; align-items: center; gap: 10px; margin-top: 23px; border: 0; border-radius: 12px; color: white; background: var(--green); box-shadow: 0 8px 18px rgba(35,75,66,.17); cursor: pointer; font-size: 14px; font-weight: 720; transition: background .15s, transform .15s, opacity .15s; }
+    .submit:hover { transform: translateY(-1px); background: #193d35; }
+    .submit:disabled { cursor: wait; opacity: .62; transform: none; }
+    .status-card { display: none; max-width: 760px; margin: 20px auto 0; padding: 22px 24px; }
+    .status-card.visible { display: block; }
+    .status-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .status-title { margin: 0 0 5px; font-size: 16px; }
+    .status-detail { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .status-badge { display: inline-flex; align-items: center; gap: 7px; padding: 7px 10px; border-radius: 999px; color: #526b5d; background: #edf3ed; font-size: 11px; font-weight: 730; white-space: nowrap; }
+    .status-badge.error { color: #9b4939; background: #fbeae4; }
+    .status-badge.done { color: #245847; background: #e1f0e6; }
+    .pulse { width: 7px; height: 7px; border-radius: 50%; background: #659279; animation: pulse 1.2s infinite ease-in-out; }
+    @keyframes pulse { 50% { opacity: .35; transform: scale(.75); } }
+    .progress-track { height: 7px; overflow: hidden; margin-top: 19px; border-radius: 99px; background: #ecefe9; }
+    .progress-value { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #4d8067, #a5c69a); transition: width .35s ease; }
+    .stage-row { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; color: #858e88; font-size: 10px; }
+    .result { display: none; margin-top: 19px; padding-top: 18px; border-top: 1px solid #ecece5; }
+    .result.visible { display: block; }
+    .result video { display: block; width: 100%; max-height: 460px; border-radius: 12px; background: #17201d; }
+    .result-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 13px; }
+    .result-link, .cancel-button { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border: 1px solid #dfe5dc; border-radius: 9px; color: #385449; background: #f7faf5; cursor: pointer; font-size: 12px; font-weight: 700; text-decoration: none; }
+    .cancel-button { color: #865243; background: #fff9f5; }
+    .cancel-button:disabled { opacity: .55; cursor: default; }
+    .error-message { display: none; margin-top: 13px; padding: 12px 14px; border: 1px solid #f0d4c8; border-radius: 10px; color: #914d3b; background: #fff6f1; font-size: 12px; line-height: 1.5; }
+    .error-message.visible { display: block; }
+    .warning-message { display: none; margin-top: 12px; color: #8b6c35; font-size: 11px; line-height: 1.5; }
+    .warning-message.visible { display: block; }
+    .footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 26px; color: #939991; font-size: 11px; }
+    @media (max-width: 820px) {
+      .page { width: min(680px, calc(100% - 32px)); }
+    }
+    @media (max-width: 560px) {
+      .page { width: calc(100% - 24px); padding-top: 17px; }
+      .step { gap: 5px; }
+      .step-sep { width: 15px; }
+      .form-card { padding: 20px 16px; border-radius: 17px; }
+      .dropzone { min-height: 98px; gap: 10px; padding: 12px; }
+      .drop-icon { flex-basis: 39px; width: 39px; height: 39px; }
+      .choose-pill { padding: 7px 8px; }
+      .controls { gap: 9px; }
+      .status-card { padding: 19px 16px; }
+      .status-head { flex-direction: column; }
+      .footer { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="workspace">
+      <form class="card form-card" id="upload-form">
+        <div class="card-heading">
+          <h2>Start with your lesson</h2>
+          <p>Choose a question image or PDF, then add the audio explanation.</p>
+        </div>
+
+        <div class="field-block">
+          <div class="field-label"><label for="question-file">Question page</label><small>PNG, JPG or PDF · up to 25 MB</small></div>
+          <label class="dropzone" id="question-drop" for="question-file">
+            <span class="drop-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="17" height="17" rx="3" stroke="currentColor" stroke-width="1.6"/><circle cx="8.5" cy="9" r="1.6" stroke="currentColor" stroke-width="1.5"/><path d="m5 18 5.5-5.5 3.4 3.4 2.2-2.2L20 19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="drop-copy"><span class="drop-title" id="question-name">Choose a question image or PDF</span><span class="drop-subtitle" id="question-hint">For PDFs, choose which page to use below.</span></span>
+            <span class="choose-pill">Browse</span>
+            <input class="visually-hidden" id="question-file" name="image" type="file" accept="image/png,image/jpeg,application/pdf,.png,.jpg,.jpeg,.pdf" required>
+          </label>
+          <div class="pdf-page" id="pdf-page-row">
+            <label for="page-number">Page to use</label>
+            <input class="page-input" id="page-number" name="page_number" type="number" min="1" value="1" inputmode="numeric">
+          </div>
+        </div>
+
+        <div class="field-block">
+          <div class="field-label"><label for="audio-file">Narration audio</label><small>MP3/MPEG, WAV, M4A or OGG · up to 200 MB</small></div>
+          <label class="dropzone" id="audio-drop" for="audio-file">
+            <span class="drop-icon audio" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 3v12.5a3.5 3.5 0 1 1-2-3.16V6.2L20 4v9.5a3.5 3.5 0 1 1-2-3.16V3.5L12 5v-2Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="drop-copy"><span class="drop-title" id="audio-name">Choose your narration</span><span class="drop-subtitle" id="audio-hint">Clear speech works best · up to 15 minutes</span></span>
+            <span class="choose-pill">Browse</span>
+            <input class="visually-hidden" id="audio-file" name="audio" type="file" accept="audio/mpeg,audio/mp2,audio/wav,audio/mp4,audio/ogg,.mp3,.mpeg,.mp2,.mpga,.wav,.m4a,.ogg" required>
+          </label>
+        </div>
+
+        <div class="controls">
+          <div class="control"><label for="language">Narration language</label><select id="language" name="language"><option value="auto">Detect automatically</option><option value="hi">Hindi</option><option value="en">English</option></select></div>
+          <div class="control"><label for="pointer-color">Pointer color</label><select id="pointer-color" name="pointer_color"><option value="red">Red</option><option value="black">Black</option></select></div>
+        </div>
+
+        <p class="privacy-note"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5 13 3.4v3.7c0 3.4-2.1 5.8-5 7.4-2.9-1.6-5-4-5-7.4V3.4L8 1.5Z" stroke="currentColor" stroke-width="1.3"/><path d="m5.8 7.7 1.4 1.4 3-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Your files are used to create this video and are removed automatically after a period set by the workspace.</span></p>
+        <button class="submit" id="submit-button" type="submit"><span>Create my lesson video</span><svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3.5 10h12m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </form>
+
+    </section>
+
+    <section class="card status-card" id="status-card" aria-live="polite" aria-atomic="false">
+      <div class="status-head">
+        <div><h2 class="status-title" id="status-title">Preparing your lesson</h2><p class="status-detail" id="status-detail">Your upload is getting ready.</p></div>
+        <span class="status-badge" id="status-badge"><span class="pulse"></span><span id="badge-text">In progress</span></span>
+      </div>
+      <div class="progress-track" id="progress-track"><div class="progress-value" id="progress-value"></div></div>
+      <div class="stage-row" id="stage-row"><span id="stage-label">Waiting to start</span><span id="progress-label">0%</span></div>
+      <div class="error-message" id="error-message" role="alert"></div>
+      <div class="warning-message" id="warning-message"></div>
+      <div class="result" id="result-panel">
+        <video id="result-video" controls playsinline preload="metadata" aria-label="Your annotated lesson video"></video>
+        <div class="result-actions"><a class="result-link" id="download-link" href="#" download="lessonline-video.mp4"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8m0 0 3-3m-3 3L5 7m-2 6h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Download MP4</a><a class="result-link" id="layer-link" href="#" download="lessonline-layer.webm" hidden>Download transparent layer</a></div>
+      </div>
+      <div class="result-actions" id="cancel-row"><button class="cancel-button" id="cancel-button" type="button">Stop this job</button></div>
+    </section>
+
+    <footer class="footer"><span>Lessonline · Make your explanation visible.</span><span>Best with a clear question page and narration.</span></footer>
+  </main>
+
+  <script>
+    (() => {
+      const form = document.getElementById('upload-form');
+      const questionInput = document.getElementById('question-file');
+      const audioInput = document.getElementById('audio-file');
+      const questionDrop = document.getElementById('question-drop');
+      const audioDrop = document.getElementById('audio-drop');
+      const submitButton = document.getElementById('submit-button');
+      const statusCard = document.getElementById('status-card');
+      const statusTitle = document.getElementById('status-title');
+      const statusDetail = document.getElementById('status-detail');
+      const statusBadge = document.getElementById('status-badge');
+      const badgeText = document.getElementById('badge-text');
+      const progressValue = document.getElementById('progress-value');
+      const progressLabel = document.getElementById('progress-label');
+      const stageLabel = document.getElementById('stage-label');
+      const errorMessage = document.getElementById('error-message');
+      const warningMessage = document.getElementById('warning-message');
+      const resultPanel = document.getElementById('result-panel');
+      const resultVideo = document.getElementById('result-video');
+      const cancelRow = document.getElementById('cancel-row');
+      const cancelButton = document.getElementById('cancel-button');
+      const pdfPageRow = document.getElementById('pdf-page-row');
+      let jobId = '';
+      let pollTimer = null;
+
+      const stageNames = {
+        uploading: 'Sending your files', queued: 'Waiting to start', normalizing: 'Preparing your files', transcribing: 'Listening to the narration',
+        analyzing_question: 'Reading the question', planning: 'Planning the written solution', inking: 'Preparing the handwriting',
+        scheduling: 'Matching words and strokes', rendering: 'Creating the video',
+        verifying: 'Checking the finished video', done: 'Ready to watch', failed: 'Could not finish'
+      };
+      const formatSize = (bytes) => bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+      const showError = (message) => { errorMessage.textContent = message; errorMessage.classList.add('visible'); };
+      const clearMessages = () => { errorMessage.textContent = ''; errorMessage.classList.remove('visible'); warningMessage.textContent = ''; warningMessage.classList.remove('visible'); };
+      const uploadLabels = (input, nameId, hintId, fallback, drop) => {
+        const file = input.files && input.files[0];
+        const name = document.getElementById(nameId);
+        const hint = document.getElementById(hintId);
+        if (!file) { name.textContent = fallback; return; }
+        name.textContent = file.name;
+        hint.textContent = `${formatSize(file.size)} · ready to upload`;
+        drop.setAttribute('aria-label', `${file.name}, choose another file`);
+      };
+      const acceptDroppedFile = (input, file) => {
+        if (!file) return;
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        input.files = transfer.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+
+      questionInput.addEventListener('change', () => {
+        const file = questionInput.files && questionInput.files[0];
+        uploadLabels(questionInput, 'question-name', 'question-hint', 'Choose a question image or PDF', questionDrop);
+        const isPdf = file && file.name.toLowerCase().endsWith('.pdf');
+        pdfPageRow.classList.toggle('visible', Boolean(isPdf));
+      });
+      audioInput.addEventListener('change', () => uploadLabels(audioInput, 'audio-name', 'audio-hint', 'Choose your narration', audioDrop));
+
+      [[questionDrop, questionInput], [audioDrop, audioInput]].forEach(([zone, input]) => {
+        zone.addEventListener('dragover', (event) => { event.preventDefault(); zone.classList.add('is-over'); });
+        zone.addEventListener('dragleave', () => zone.classList.remove('is-over'));
+        zone.addEventListener('drop', (event) => {
+          event.preventDefault(); zone.classList.remove('is-over');
+          const file = event.dataTransfer.files && event.dataTransfer.files[0];
+          acceptDroppedFile(input, file);
+        });
+      });
+
+      function setRunning(stage, progress, detail) {
+        statusCard.classList.add('visible');
+        statusBadge.className = 'status-badge';
+        const isUploading = stage === 'uploading';
+        badgeText.textContent = isUploading ? 'Uploading' : 'In progress';
+        statusTitle.textContent = isUploading ? 'Uploading your files' : 'Creating your lesson video';
+        statusDetail.textContent = detail || (isUploading ? 'Sending your files to the video maker.' : 'This can take a little while. You can leave this page open.');
+        const fraction = Math.max(0, Math.min(1, Number(progress) || 0));
+        const percent = isUploading ? Math.round(fraction * 10) : 10 + Math.round(fraction * 90);
+        progressValue.style.width = `${percent}%`;
+        progressLabel.textContent = `${percent}%`;
+        stageLabel.textContent = stageNames[stage] || 'Working on your lesson';
+        document.getElementById('progress-track').hidden = false;
+        document.getElementById('stage-row').hidden = false;
+        cancelRow.hidden = isUploading;
+      }
+
+      function finishJob(status) {
+        clearTimeout(pollTimer);
+        submitButton.disabled = false;
+        cancelRow.hidden = true;
+        if (status.status === 'done') {
+          statusBadge.className = 'status-badge done';
+          statusBadge.innerHTML = '<span aria-hidden="true">✓</span><span>Ready</span>';
+          statusTitle.textContent = 'Your lesson is ready';
+          statusDetail.textContent = 'Preview it here or save the video to your device.';
+          progressValue.style.width = '100%';
+          progressLabel.textContent = '100%';
+          stageLabel.textContent = stageNames.done;
+          const jobPath = `/jobs/${encodeURIComponent(jobId)}`;
+          resultVideo.src = `${jobPath}/preview`;
+          document.getElementById('download-link').href = `${jobPath}/result`;
+          const layerLink = document.getElementById('layer-link');
+          layerLink.href = `${jobPath}/layer`;
+          layerLink.hidden = !status.export_layer;
+          resultPanel.classList.add('visible');
+          const warnings = Array.isArray(status.warnings) ? status.warnings.filter(Boolean) : [];
+          if (warnings.length) { warningMessage.textContent = warnings.join(' '); warningMessage.classList.add('visible'); }
+        } else {
+          const wasCancelled = status.error === 'Job was cancelled';
+          statusBadge.className = 'status-badge error';
+          statusBadge.innerHTML = `<span aria-hidden="true">${wasCancelled ? 'Ⅱ' : '!'}</span><span>${wasCancelled ? 'Stopped' : 'Needs attention'}</span>`;
+          statusTitle.textContent = wasCancelled ? 'This lesson was stopped' : 'We couldn’t finish this video';
+          statusDetail.textContent = wasCancelled ? 'You can change your files or settings and try again.' : 'Check the message below, then you can try again.';
+          progressValue.style.width = '100%';
+          progressLabel.textContent = '';
+          stageLabel.textContent = stageNames.failed;
+          showError(status.error || 'The job failed unexpectedly. Please try again.');
+        }
+      }
+
+      function uploadJob(body, onProgress) {
+        return new Promise((resolve, reject) => {
+          const request = new XMLHttpRequest();
+          request.open('POST', '/jobs');
+          request.responseType = 'json';
+          request.upload.addEventListener('progress', (event) => {
+            if (event.lengthComputable) onProgress(event.loaded / event.total);
+          });
+          request.addEventListener('load', () => {
+            const result = request.response || {};
+            if (request.status < 200 || request.status >= 300) {
+              const detail = Array.isArray(result.detail) ? result.detail.map((item) => item.msg).join(', ') : result.detail;
+              reject(new Error(detail || 'Could not upload these files.'));
+              return;
+            }
+            resolve(result);
+          });
+          request.addEventListener('error', () => reject(new Error('The connection interrupted the upload. Check your connection and try again.')));
+          request.addEventListener('abort', () => reject(new Error('The upload was interrupted. Please try again.')));
+          request.send(body);
+        });
+      }
+
+      async function pollJob() {
+        if (!jobId) return;
+        try {
+          const response = await fetch(`/jobs/${encodeURIComponent(jobId)}`);
+          const status = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(status.detail || 'Could not check the job status.');
+          if (status.status === 'done' || status.status === 'failed') { finishJob(status); return; }
+          setRunning(status.stage, status.progress, status.status === 'queued' ? 'Your files are in line and will start shortly.' : undefined);
+        } catch (error) {
+          statusDetail.textContent = error.message || 'Reconnecting to the video job…';
+        }
+        pollTimer = setTimeout(pollJob, 4000);
+      }
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        clearMessages();
+        resultPanel.classList.remove('visible');
+        document.getElementById('layer-link').hidden = true;
+        if (resultVideo.src) { resultVideo.pause(); resultVideo.removeAttribute('src'); resultVideo.load(); }
+        const question = questionInput.files && questionInput.files[0];
+        const audio = audioInput.files && audioInput.files[0];
+        if (!question || !audio) { showError('Choose both a question page and a narration file.'); return; }
+        const questionLimit = 25 * 1024 * 1024;
+        const audioLimit = 200 * 1024 * 1024;
+        if (question.size > questionLimit) { showError('The question file must be 25 MB or smaller.'); return; }
+        if (audio.size > audioLimit) { showError('The audio file must be 200 MB or smaller.'); return; }
+        if (audio.name.split('.').pop().toLowerCase() === 'pdf') { showError('Choose an audio file for the narration.'); return; }
+        if (question.name.toLowerCase().endsWith('.pdf')) {
+          const page = Number(document.getElementById('page-number').value);
+          if (!Number.isInteger(page) || page < 1) { showError('Enter a page number greater than zero.'); return; }
+        }
+        clearTimeout(pollTimer);
+        jobId = '';
+        statusCard.classList.add('visible');
+        resultPanel.classList.remove('visible');
+        statusBadge.className = 'status-badge';
+        statusBadge.innerHTML = '<span class="pulse"></span><span>Uploading</span>';
+        statusTitle.textContent = 'Uploading your files';
+        statusDetail.textContent = 'Keep this page open while your files are sent.';
+        progressValue.style.width = '8%';
+        progressLabel.textContent = '';
+        stageLabel.textContent = 'Getting started';
+        document.getElementById('progress-track').hidden = false;
+        document.getElementById('stage-row').hidden = false;
+        cancelRow.hidden = true;
+        cancelButton.disabled = false;
+        cancelButton.textContent = 'Stop this job';
+        submitButton.disabled = true;
+        const body = new FormData();
+        body.append('image', question);
+        body.append('audio', audio);
+        body.append('options', JSON.stringify({
+          fps: 30,
+          language: document.getElementById('language').value,
+          pointer_color: document.getElementById('pointer-color').value,
+          export_layer: false
+        }));
+        if (question.name.toLowerCase().endsWith('.pdf')) body.append('page_number', String(document.getElementById('page-number').value));
+        try {
+          setRunning('uploading', 0, 'Starting your upload…');
+          const result = await uploadJob(body, (fraction) => {
+            const percent = Math.round(fraction * 100);
+            setRunning('uploading', fraction, `Sending your files · ${percent}%`);
+          });
+          jobId = result.job_id;
+          setRunning('queued', 0, 'Your files are in line and will start shortly.');
+          pollJob();
+        } catch (error) {
+          submitButton.disabled = false;
+          cancelRow.hidden = true;
+          statusBadge.className = 'status-badge error';
+          statusBadge.innerHTML = '<span aria-hidden="true">!</span><span>Upload issue</span>';
+          statusTitle.textContent = 'Your files weren’t submitted';
+          statusDetail.textContent = 'Check the message below and try again.';
+          document.getElementById('progress-track').hidden = true;
+          document.getElementById('stage-row').hidden = true;
+          showError(error.message || 'Could not upload these files.');
+        }
+      });
+
+      cancelButton.addEventListener('click', async () => {
+        if (!jobId) return;
+        cancelButton.disabled = true;
+        cancelButton.textContent = 'Stopping…';
+        try {
+          const response = await fetch(`/jobs/${encodeURIComponent(jobId)}/cancel`, { method: 'POST' });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(result.detail || 'This job has already finished.');
+          statusDetail.textContent = 'Stopping this lesson…';
+        } catch (error) {
+          statusDetail.textContent = error.message || 'Could not stop this job.';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

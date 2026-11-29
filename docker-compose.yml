@@ -1,0 +1,51 @@
+services:
+  worker:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    environment:
+      PYTHONPATH: /app/worker
+      JOB_ROOT: /data/jobs
+      TESSERACT_LANG: eng+hin
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-claude-sonnet-5-5}
+      WHISPER_MODEL: ${WHISPER_MODEL:-small}
+      WHISPER_DEVICE: ${WHISPER_DEVICE:-cpu}
+      WHISPER_COMPUTE_TYPE: ${WHISPER_COMPUTE_TYPE:-int8}
+      JOB_TTL_HOURS: ${JOB_TTL_HOURS:-24}
+    volumes:
+      - ./worker:/app/worker
+      - jobs:/data/jobs
+      - worker_model_cache:/root/.cache
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  n8n:
+    image: n8nio/n8n:2.1.4
+    ports:
+      - "5678:5678"
+    environment:
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:-local-development-only-change-me}
+      N8N_SECURE_COOKIE: "false"
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      N8N_RESTRICT_FILE_ACCESS_TO: /data/jobs
+      N8N_PAYLOAD_SIZE_MAX: 256
+      N8N_FORMDATA_FILE_SIZE_MAX: 220
+      N8N_DEFAULT_BINARY_DATA_MODE: filesystem
+      WORKER_URL: http://worker:8000
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - jobs:/data/jobs
+    depends_on:
+      worker:
+        condition: service_healthy
+
+volumes:
+  jobs:
+  worker_model_cache:
+  n8n_data:

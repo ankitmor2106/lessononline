@@ -1,0 +1,1 @@
+"""Teacher annotation video worker."""

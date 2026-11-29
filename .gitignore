@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.py[cod]
+assets/reference/*
+assets/sample/*
+data/
+out.mp4
+*.log
