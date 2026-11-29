@@ -175,9 +175,24 @@ def run_pipeline(
     if selected_language in {None, "auto"}:
         selected_language = transcript.get("language", "unknown")
     plan = plan_annotations(transcript["words"], tokens, space, str(selected_language))
-    warnings.extend(plan.warnings)
     _plan_json(plan, directory / "plan.json")
     record("planning", started)
+
+    if options.get("review_annotations", False):
+        progress("reviewing_annotations", 0.42)
+        approval_path = directory / "approved-plan.json"
+        review_deadline = time.monotonic() + 600
+        while not approval_path.exists() and time.monotonic() < review_deadline:
+            if cancel_file.exists():
+                raise JobCancelledError("Job was cancelled")
+            time.sleep(0.25)
+        if approval_path.exists():
+            approved_plan = Plan.model_validate_json(approval_path.read_text(encoding="utf-8"))
+            plan = semantic_validate(approved_plan, transcript["words"], tokens)
+        else:
+            warnings.append("Annotation review timed out; the original annotations were used.")
+        _plan_json(plan, directory / "plan.json")
+    warnings.extend(plan.warnings)
 
     started_layout = stage("inking", 0.48)
     region = list(space["primary_region"])

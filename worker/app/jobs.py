@@ -31,6 +31,7 @@ class JobOptions(BaseModel):
     max_write_speed: float = Field(default=0.55, gt=0.01, le=5.0)
     export_layer: bool = False
     fast_processing: bool = True
+    review_annotations: bool = False
 
     @field_validator("pointer_color")
     @classmethod

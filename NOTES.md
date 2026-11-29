@@ -4,6 +4,7 @@
 
 - The HTTP API uses a process pool so audio models and rendering do not block the event loop. Progress is shared with the parent through each job's `status.json` file; inputs and outputs live in per-job directories.
 - The upload page is served by FastAPI at `/`, so it can submit files and poll job status from the same origin without a separate frontend service. PDF questions are rasterized one selected page at a time with Poppler. The default fast-processing option caps the long edge at 1600 px; full detail caps it at 2160 px.
+- Web jobs pause after planning so the user can edit written annotations or remove marks before rendering. If no review is submitted within 10 minutes, the original plan is used.
 - Input images are EXIF-corrected, flattened on white, capped according to the selected processing option, and even-rounded before OCR and rendering. OCR and all solution layout use the same normalized coordinate system.
 - WhisperX is the primary recognizer and aligner. Faster-whisper is used if WhisperX load, transcription, or alignment fails. If both recognizers fail, the job is reported as failed because no transcript exists from which to distribute word times.
 - Tesseract word data is used to create token references and padded question keep-outs. An unavailable OCR executable yields an empty token list, as required.

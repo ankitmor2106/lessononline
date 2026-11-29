@@ -59,11 +59,24 @@
     .control label { display: block; margin-bottom: 8px; color: #58635d; font-size: 12px; font-weight: 660; }
     .control select { width: 100%; min-height: 43px; padding: 0 12px; border: 1px solid #dfe2da; border-radius: 10px; color: #334039; background: #fff; outline: none; }
     .control select:focus, .page-input:focus { border-color: #5f8b78; box-shadow: 0 0 0 3px rgba(78, 128, 103, .13); outline: none; }
-    .speed-option { display: flex; align-items: flex-start; gap: 11px; margin-top: 16px; padding: 12px 14px; border: 1px solid #dfe8df; border-radius: 11px; background: #f7faf5; cursor: pointer; }
-    .speed-option input { width: 16px; height: 16px; flex: 0 0 16px; margin: 2px 0 0; accent-color: var(--green); }
-    .speed-copy strong, .speed-copy small { display: block; }
-    .speed-copy strong { color: #34453d; font-size: 12px; }
-    .speed-copy small { margin-top: 3px; color: #7d877f; font-size: 11px; line-height: 1.45; }
+    .annotation-review { margin-top: 18px; padding: 18px; border: 1px solid #dce7dd; border-radius: 14px; background: #f8faf6; }
+    .annotation-review h3 { margin: 0; color: #263b33; font-size: 15px; letter-spacing: -.02em; }
+    .annotation-review-intro { margin: 5px 0 14px; color: #77817a; font-size: 11px; line-height: 1.5; }
+    .annotation-list { display: grid; gap: 9px; max-height: 380px; overflow: auto; }
+    .annotation-row { padding: 12px; border: 1px solid #e2e7df; border-radius: 10px; background: #fff; }
+    .annotation-row-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
+    .annotation-kind { color: #567263; font-size: 10px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+    .annotation-context { margin: 0 0 8px; color: #7a837c; font-size: 11px; line-height: 1.45; }
+    .annotation-text { display: block; width: 100%; min-height: 55px; resize: vertical; padding: 9px 10px; border: 1px solid #dfe4dc; border-radius: 8px; color: #26312c; background: #fffefa; font: inherit; font-size: 13px; line-height: 1.5; }
+    .annotation-text:focus { border-color: #5f8b78; box-shadow: 0 0 0 3px rgba(78, 128, 103, .12); outline: none; }
+    .annotation-description { color: #35443c; font-size: 12px; line-height: 1.5; }
+    .annotation-remove { border: 0; padding: 4px 2px 4px 8px; color: #9a6151; background: transparent; cursor: pointer; font-size: 11px; font-weight: 650; }
+    .annotation-remove:hover { color: #713e32; text-decoration: underline; }
+    .annotation-review-error { display: none; margin: 10px 0 0; color: #9b4939; font-size: 11px; line-height: 1.5; }
+    .annotation-review-error.visible { display: block; }
+    .annotation-review-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 13px; }
+    .annotation-review-note { margin: 0; color: #858d86; font-size: 10px; line-height: 1.45; }
+    .review-submit { width: auto; min-height: 40px; flex: 0 0 auto; margin: 0; padding: 0 15px; font-size: 12px; }
     .privacy-note { display: flex; gap: 8px; align-items: flex-start; margin: 17px 0 0; color: #7b847e; font-size: 11px; line-height: 1.5; }
     .privacy-note svg { flex: 0 0 14px; margin-top: 1px; color: #688574; }
     .submit { display: flex; width: 100%; min-height: 52px; justify-content: center; align-items: center; gap: 10px; margin-top: 23px; border: 0; border-radius: 12px; color: white; background: var(--green); box-shadow: 0 8px 18px rgba(35,75,66,.17); cursor: pointer; font-size: 14px; font-weight: 720; transition: background .15s, transform .15s, opacity .15s; }
@@ -106,6 +119,8 @@
       .drop-icon { flex-basis: 39px; width: 39px; height: 39px; }
       .choose-pill { padding: 7px 8px; }
       .controls { gap: 9px; }
+      .annotation-review-actions { align-items: stretch; flex-direction: column; }
+      .review-submit { width: 100%; }
       .status-card { padding: 19px 16px; }
       .status-head { flex-direction: column; }
       .footer { flex-direction: column; }
@@ -153,8 +168,6 @@
           <div class="control"><label for="pointer-color">Pointer color</label><select id="pointer-color" name="pointer_color"><option value="red">Red</option><option value="black">Black</option></select></div>
         </div>
 
-        <label class="speed-option" for="fast-processing"><input id="fast-processing" type="checkbox" checked><span class="speed-copy"><strong>Faster processing</strong><small>Renders at 30 fps with a quicker encoder and a 1600 px page size. Turn it off to keep full 2160 px detail.</small></span></label>
-
         <p class="privacy-note"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5 13 3.4v3.7c0 3.4-2.1 5.8-5 7.4-2.9-1.6-5-4-5-7.4V3.4L8 1.5Z" stroke="currentColor" stroke-width="1.3"/><path d="m5.8 7.7 1.4 1.4 3-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Your files are used to create this video and are removed automatically after a period set by the workspace.</span></p>
         <button class="submit" id="submit-button" type="submit"><span>Create my lesson video</span><svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3.5 10h12m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </form>
@@ -168,6 +181,16 @@
       </div>
       <div class="progress-track" id="progress-track"><div class="progress-value" id="progress-value"></div></div>
       <div class="stage-row" id="stage-row"><span id="stage-label">Waiting to start</span><span id="progress-label">0%</span></div>
+      <section class="annotation-review" id="annotation-review" hidden>
+        <h3>Review your annotations</h3>
+        <p class="annotation-review-intro">Check what will be written on the page. Edit written text or remove an annotation. Each item stays timed to the spoken words shown below it.</p>
+        <div class="annotation-list" id="annotation-list" aria-live="polite"></div>
+        <p class="annotation-review-error" id="annotation-review-error" role="alert"></p>
+        <div class="annotation-review-actions">
+          <p class="annotation-review-note">Your video starts after you continue. If you leave this review, it continues with the original annotations after 10 minutes.</p>
+          <button class="submit review-submit" id="continue-rendering" type="button">Use annotations and make video</button>
+        </div>
+      </section>
       <div class="error-message" id="error-message" role="alert"></div>
       <div class="warning-message" id="warning-message"></div>
       <div class="result" id="result-panel">
@@ -207,13 +230,21 @@
       const cancelRow = document.getElementById('cancel-row');
       const cancelButton = document.getElementById('cancel-button');
       const pdfPageRow = document.getElementById('pdf-page-row');
+      const annotationReview = document.getElementById('annotation-review');
+      const annotationList = document.getElementById('annotation-list');
+      const annotationReviewError = document.getElementById('annotation-review-error');
+      const continueRendering = document.getElementById('continue-rendering');
       let jobId = '';
       let pollTimer = null;
+      let reviewPlan = null;
+      let reviewLoaded = false;
+      let reviewLoading = false;
+      let reviewSubmitted = false;
 
       const stageNames = {
         uploading: 'Sending your files', queued: 'Waiting to start', normalizing: 'Preparing your files', transcribing: 'Listening to the narration',
         analyzing_question: 'Reading the question', planning: 'Planning the written solution', inking: 'Preparing the handwriting',
-        scheduling: 'Matching words and strokes', rendering: 'Creating the video',
+        reviewing_annotations: 'Reviewing annotations', scheduling: 'Matching words and strokes', rendering: 'Creating the video',
         verifying: 'Checking the finished video', done: 'Ready to watch', failed: 'Could not finish'
       };
       const formatSize = (bytes) => bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -258,9 +289,10 @@
         statusCard.classList.add('visible');
         statusBadge.className = 'status-badge';
         const isUploading = stage === 'uploading';
-        badgeText.textContent = isUploading ? 'Uploading' : 'In progress';
-        statusTitle.textContent = isUploading ? 'Uploading your files' : 'Creating your lesson video';
-        statusDetail.textContent = detail || (isUploading ? 'Sending your files to the video maker.' : 'This can take a little while. You can leave this page open.');
+        const isReviewing = stage === 'reviewing_annotations';
+        badgeText.textContent = isUploading ? 'Uploading' : isReviewing ? 'Review' : 'In progress';
+        statusTitle.textContent = isUploading ? 'Uploading your files' : isReviewing ? 'Your annotations are ready to review' : 'Creating your lesson video';
+        statusDetail.textContent = detail || (isUploading ? 'Sending your files to the video maker.' : isReviewing ? 'Edit or remove annotations, then continue to make your video.' : 'This can take a little while. You can leave this page open.');
         const fraction = Math.max(0, Math.min(1, Number(progress) || 0));
         const percent = isUploading ? Math.round(fraction * 10) : 10 + Math.round(fraction * 90);
         progressValue.style.width = `${percent}%`;
@@ -273,6 +305,7 @@
 
       function finishJob(status) {
         clearTimeout(pollTimer);
+        annotationReview.hidden = true;
         submitButton.disabled = false;
         cancelRow.hidden = true;
         if (status.status === 'done') {
@@ -305,6 +338,127 @@
         }
       }
 
+      function spokenContext(item, words) {
+        const phrase = words
+          .filter((word) => word.i >= item.anchor_start && word.i <= item.anchor_end)
+          .map((word) => word.text)
+          .join(' ');
+        return phrase || 'spoken explanation';
+      }
+
+      function renderAnnotationReview(data) {
+        reviewPlan = data.plan;
+        const tokenText = new Map(data.tokens.map((token) => [token.id, token.text]));
+        const writtenText = new Map(reviewPlan.items
+          .filter((item) => item.type === 'write')
+          .map((item) => [item.id, item.text]));
+        annotationList.replaceChildren();
+        if (!reviewPlan.items.length) {
+          const empty = document.createElement('p');
+          empty.className = 'annotation-description';
+          empty.textContent = 'No writing or marks were planned for this narration. You can still continue to make the video.';
+          annotationList.append(empty);
+          return;
+        }
+        reviewPlan.items.forEach((item, index) => {
+          const row = document.createElement('article');
+          row.className = 'annotation-row';
+          row.dataset.planIndex = String(index);
+          const head = document.createElement('div');
+          head.className = 'annotation-row-head';
+          const kind = document.createElement('span');
+          kind.className = 'annotation-kind';
+          kind.textContent = item.type === 'write' ? 'Written on the page' : item.type === 'mark' ? 'Page mark' : 'Pointer movement';
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'annotation-remove';
+          remove.textContent = 'Remove';
+          remove.setAttribute('aria-label', 'Remove annotation ' + (index + 1));
+          remove.addEventListener('click', () => row.remove());
+          head.append(kind, remove);
+          row.append(head);
+          const context = document.createElement('p');
+          context.className = 'annotation-context';
+          context.textContent = 'Timed to: “' + spokenContext(item, data.words) + '”';
+          row.append(context);
+          if (item.type === 'write') {
+            const editor = document.createElement('textarea');
+            editor.className = 'annotation-text';
+            editor.dataset.annotationText = 'true';
+            editor.maxLength = 300;
+            editor.setAttribute('aria-label', 'Written annotation ' + (index + 1));
+            editor.value = item.text;
+            row.append(editor);
+          } else {
+            const description = document.createElement('div');
+            description.className = 'annotation-description';
+            if (item.type === 'mark') {
+              const targetIds = Array.isArray(item.target) ? item.target : [item.target];
+              const targets = targetIds.map((id) => tokenText.get(id) || writtenText.get(id) || id).join(', ');
+              description.textContent = item.kind + ' ' + (targets ? '“' + targets + '”' : 'the linked writing');
+            } else {
+              description.textContent = 'The pointer follows this part of the explanation.';
+            }
+            row.append(description);
+          }
+          annotationList.append(row);
+        });
+      }
+
+      async function loadAnnotationReview() {
+        if (reviewLoading || reviewLoaded || !jobId) return;
+        reviewLoading = true;
+        annotationReview.hidden = false;
+        annotationReviewError.classList.remove('visible');
+        try {
+          const response = await fetch('/jobs/' + encodeURIComponent(jobId) + '/annotations');
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.detail || 'Could not load these annotations.');
+          renderAnnotationReview(data);
+          reviewLoaded = true;
+        } catch (error) {
+          annotationReviewError.textContent = error.message || 'Could not load these annotations.';
+          annotationReviewError.classList.add('visible');
+        } finally {
+          reviewLoading = false;
+        }
+      }
+
+      continueRendering.addEventListener('click', async () => {
+        if (!reviewPlan || !jobId) return;
+        continueRendering.disabled = true;
+        continueRendering.textContent = 'Saving your annotations…';
+        annotationReviewError.classList.remove('visible');
+        const updated = JSON.parse(JSON.stringify(reviewPlan));
+        const keptItems = [];
+        for (const row of annotationList.querySelectorAll('.annotation-row')) {
+          const item = updated.items[Number(row.dataset.planIndex)];
+          const editor = row.querySelector('[data-annotation-text]');
+          if (editor) item.text = editor.value.trim();
+          if (!editor || item.text) keptItems.push(item);
+        }
+        updated.items = keptItems;
+        try {
+          const response = await fetch('/jobs/' + encodeURIComponent(jobId) + '/annotations', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(updated)
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(result.detail || 'Could not save these annotations.');
+          reviewSubmitted = true;
+          annotationReview.hidden = true;
+          reviewPlan = null;
+          setRunning('reviewing_annotations', 0.42, 'Your edits are saved. Preparing the video now.');
+        } catch (error) {
+          annotationReviewError.textContent = error.message || 'Could not save these annotations.';
+          annotationReviewError.classList.add('visible');
+        } finally {
+          continueRendering.disabled = false;
+          continueRendering.textContent = 'Use annotations and make video';
+        }
+      });
+
       function uploadJob(body, onProgress) {
         return new Promise((resolve, reject) => {
           const request = new XMLHttpRequest();
@@ -335,7 +489,17 @@
           const status = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(status.detail || 'Could not check the job status.');
           if (status.status === 'done' || status.status === 'failed') { finishJob(status); return; }
-          setRunning(status.stage, status.progress, status.status === 'queued' ? 'Your files are in line and will start shortly.' : undefined);
+          if (status.stage === 'reviewing_annotations') {
+            if (reviewSubmitted) {
+              setRunning(status.stage, status.progress, 'Your edits are saved. Preparing the video now.');
+            } else {
+              setRunning(status.stage, status.progress);
+              await loadAnnotationReview();
+            }
+          } else {
+            annotationReview.hidden = true;
+            setRunning(status.stage, status.progress, status.status === 'queued' ? 'Your files are in line and will start shortly.' : undefined);
+          }
         } catch (error) {
           statusDetail.textContent = error.message || 'Reconnecting to the video job…';
         }
@@ -362,6 +526,12 @@
         }
         clearTimeout(pollTimer);
         jobId = '';
+        reviewPlan = null;
+        reviewLoaded = false;
+        reviewLoading = false;
+        reviewSubmitted = false;
+        annotationReview.hidden = true;
+        annotationReviewError.classList.remove('visible');
         statusCard.classList.add('visible');
         resultPanel.classList.remove('visible');
         statusBadge.className = 'status-badge';
@@ -384,7 +554,8 @@
           fps: 30,
           language: document.getElementById('language').value,
           pointer_color: document.getElementById('pointer-color').value,
-          fast_processing: document.getElementById('fast-processing').checked,
+          fast_processing: true,
+          review_annotations: true,
           export_layer: false
         }));
         if (question.name.toLowerCase().endsWith('.pdf')) body.append('page_number', String(document.getElementById('page-number').value));

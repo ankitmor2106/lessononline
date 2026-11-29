@@ -16,7 +16,9 @@ from pydantic import ValidationError
 
 from app.config import get_settings
 from app.jobs import JobManager, JobOptions
-from app.utils.errors import InputError
+from app.planner.planner import semantic_validate
+from app.planner.schema import Plan
+from app.utils.errors import InputError, PlanError
 from app.utils.ffprobe import probe_media
 from app.utils.logging import configure_logging
 from app.utils.pdf import render_pdf_page
@@ -144,6 +146,59 @@ def get_job(job_id: str, attempt: int = Query(default=0, ge=0, le=120)) -> JSONR
         raise HTTPException(status_code=404, detail="Job not found")
     status["attempts"] = attempt
     return JSONResponse(status)
+
+
+def _review_job_directory(job_id: str) -> Path:
+    status = manager.get(job_id)
+    if status is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+    if status.get("status") != "running" or status.get("stage") != "reviewing_annotations":
+        raise HTTPException(status_code=409, detail="This job is not waiting for annotation review")
+    directory = manager.directory_for(job_id)
+    if directory is None or not directory.is_dir():
+        raise HTTPException(status_code=404, detail="Job files are no longer available")
+    return directory
+
+
+@app.get("/jobs/{job_id}/annotations")
+def get_annotations(job_id: str) -> JSONResponse:
+    directory = _review_job_directory(job_id)
+    try:
+        plan = Plan.model_validate_json((directory / "plan.json").read_text(encoding="utf-8"))
+        transcript = json.loads((directory / "transcript.json").read_text(encoding="utf-8"))
+        tokens = json.loads((directory / "ocr.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, ValidationError) as exc:
+        logger.exception("Could not load annotation review data for job %s", job_id)
+        raise HTTPException(status_code=500, detail="Could not load the annotation review") from exc
+    words = [{key: word.get(key) for key in ("i", "text", "start", "end")}
+             for word in transcript.get("words", [])]
+    readable_tokens = [{"id": token.get("id"), "text": token.get("text")}
+                       for token in tokens if token.get("id")]
+    return JSONResponse({"plan": plan.model_dump(mode="json"), "words": words,
+                         "tokens": readable_tokens})
+
+
+@app.post("/jobs/{job_id}/annotations")
+def save_annotations(job_id: str, plan: Plan) -> JSONResponse:
+    directory = _review_job_directory(job_id)
+    try:
+        transcript = json.loads((directory / "transcript.json").read_text(encoding="utf-8"))
+        tokens = json.loads((directory / "ocr.json").read_text(encoding="utf-8"))
+        validated = semantic_validate(plan, transcript.get("words", []), tokens)
+    except (OSError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=500, detail="Could not save these annotations") from exc
+    except PlanError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    destination = directory / "approved-plan.json"
+    temporary = directory / f"approved-plan-{uuid.uuid4().hex}.tmp"
+    try:
+        temporary.write_text(validated.model_dump_json(indent=2), encoding="utf-8")
+        temporary.replace(destination)
+    except OSError as exc:
+        temporary.unlink(missing_ok=True)
+        raise HTTPException(status_code=507, detail="Could not save these annotations") from exc
+    return JSONResponse({"status": "accepted"})
 
 
 @app.post("/jobs/{job_id}/cancel", status_code=202)
