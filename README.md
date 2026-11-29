@@ -1,58 +1,132 @@
-# Teacher Annotation Video System
+# Lessonline
 
-Create a fixed-background MP4 from a question image or PDF and teacher narration. The worker transcribes speech, reads question text with Tesseract, plans concise solution annotations, draws those annotations stroke by stroke, and streams frames to FFmpeg. It saves debug artifacts; alpha WebM layer export is optional and disabled by default to avoid rendering every frame twice.
+Lessonline turns a teacher’s spoken explanation into a short lesson video. Upload a question page and narration; the app reads the page, follows the explanation, and writes the solution onto the page with a moving pointer.
 
-## Requirements
+## Start the app
 
-- Docker Desktop with Compose v2.
-- An Anthropic API key for solution-aware annotation. Without one, the pipeline uses the deterministic fallback: red underlines for OCR-detected numbers and pointer motion through the narration.
-- Sample inputs can be placed in `assets/reference/1.mov`, `assets/sample/question.png`, and `assets/sample/narration.mp3`. The upload page and API accept PNG/JPG/PDF question files and MP3/MPEG, WAV, M4A, or OGG narration. For a PDF, select the page to annotate.
-
-## Run with Docker
+The recommended setup uses Docker. Install and start Docker Desktop (or Docker Engine with Docker Compose v2), then run these commands from the project folder:
 
 ```sh
-cp .env.example .env
-# Add ANTHROPIC_API_KEY to .env for solution planning.
-docker compose up --build
+docker compose up --build -d
 ```
 
-Open `http://localhost:8000` for the upload page. Choose a question image or PDF page, add narration, and create the video. You can preview and download the MP4 when processing finishes.
+Open the upload page at [http://localhost:8000](http://localhost:8000). The first start takes longer while Docker builds the worker. The first transcription may also take extra time while the speech model downloads.
 
-You can also open `http://localhost:5678`, import `n8n/workflow.json`, and use the **Upload question and narration** form. The final video is written to the shared `jobs` volume.
+To watch the worker logs:
 
-The worker API is available at `http://localhost:8000`. `GET /health` reports FFmpeg, Tesseract language data, WhisperX imports, and whether Anthropic planning is configured.
+```sh
+docker compose logs -f worker
+```
 
-Jobs can be cancelled while queued or running with `POST /jobs/{job_id}/cancel`. Cancellation is cooperative during model calls and stops rendering at the next frame boundary.
+To stop the app:
 
-## Local run
+```sh
+docker compose down
+```
 
-Use Python 3.11 and install the pinned project dependencies, then install FFmpeg, Poppler (`pdfinfo` and `pdftoppm`), and Tesseract with the `eng` and `hin` language packs on the host:
+## Create a lesson video
+
+1. Choose a question image or PDF.
+2. If you chose a PDF, enter the page number to use.
+3. Choose the narration audio and select its language, or leave language detection on automatic.
+4. Choose a red or black pointer, then select **Create my lesson video**.
+5. Follow the upload and processing progress. When the video is ready, preview it or download the MP4.
+
+You can stop a queued or running job from the page. The finished lesson is an MP4 with the original question page, written annotations, pointer movement, and narration.
+
+### Supported files
+
+| Input | Formats | Default limit |
+| --- | --- | --- |
+| Question page | PNG, JPG, JPEG, PDF | 25 MB |
+| Narration | MP3, MPEG, MP2, MPGA, WAV, M4A, OGG | 200 MB and 15 minutes |
+
+The PDF upload uses one page at a time. If a file is too large, too long, damaged, or in an unsupported format, the page will show an error.
+
+## How the video is made
+
+The worker prepares the question page, transcribes and aligns the narration, reads printed text with OCR, plans the solution annotations, and draws the writing and pointer in time with the narration. The default handwriting uses a built-in stroke alphabet.
+
+An Anthropic API key is optional. With a key, Lessonline can use the configured language model to plan solution-aware annotations. Without one, it uses a simpler fallback that marks recognized numbers and moves the pointer through the narration.
+
+The upload page creates the MP4 only. An optional transparent WebM layer can be enabled for API or local-script jobs; that adds a second render pass and takes longer.
+
+## Optional configuration
+
+Docker Compose reads project-level variables from a `.env` file. Create one only if you need to change a setting; no `.env` file is required for the basic app.
+
+For example, to enable Anthropic planning, create `.env` in the project folder:
+
+```dotenv
+ANTHROPIC_API_KEY=your-api-key
+```
+
+After changing `.env`, recreate the worker so it receives the new settings:
+
+```sh
+docker compose up -d --force-recreate worker
+```
+
+Other settings passed to the worker by Docker Compose are `LLM_MODEL`, `WHISPER_MODEL`, `WHISPER_DEVICE`, `WHISPER_COMPUTE_TYPE`, and `JOB_TTL_HOURS`. Defaults are Claude Sonnet 5.5, the `small` Whisper model, CPU with `int8` compute, and 24 hours of job retention. The speech model is cached in a Docker volume between runs.
+
+Keep `.env` private; it is excluded from Git.
+
+## Optional n8n form
+
+Docker Compose also starts n8n at [http://localhost:5678](http://localhost:5678). To use its alternate upload form:
+
+1. Import `n8n/workflow.json` into n8n.
+2. Save and activate the workflow.
+3. Open the form URL shown by its form trigger and submit a question page and narration.
+
+The workflow saves the MP4 in the shared jobs volume at `/data/jobs/<job-id>/downloaded-result.mp4` inside the n8n container. This form has no PDF page selector, so a PDF upload uses page 1.
+
+## Local development
+
+The worker requires Python 3.11. It also needs FFmpeg, Poppler (`pdfinfo` and `pdftoppm`), and Tesseract with English and Hindi language data. Install the project and its development tools from the project folder:
 
 ```sh
 python -m pip install -e '.[dev]'
-python scripts/run_local.py --image assets/sample/question.png --audio assets/sample/narration.mp3 --out out.mp4
 ```
 
-Generate a known test narration with `scripts/make_test_audio.sh`. The test suite uses a mocked planner by default; live Anthropic checks are marked `live` and need an API key.
+Run a single job with an image file and narration audio:
 
-For a dependency-light visual check of the monoline glyph and mark style, run `python scripts/render_static_preview.py --out out/static-preview.png`. This is a synthetic example; it does not replace review with the supplied sample assets.
-
-## Outputs
-
-- `result.mp4`: H.264 video with AAC narration.
-- `layer.webm`: optional VP9 annotation and pointer layer with alpha (when enabled).
-- `plan.json`, `transcript.json`, `ocr.json`, `space.json`, `pen_timeline.json`, `strokes.json`, `report.json`, and `debug.zip` are available in each job directory.
-
-## Custom glyphs
-
-Set `GLYPH_JSON` to a JSON file mapping one-character keys to normalized stroke arrays. For example:
-
-```json
-{"A": [[[0.05, 1.0], [0.5, 0.0], [0.95, 1.0]], [[0.22, 0.62], [0.78, 0.62]]]}
+```sh
+python scripts/run_local.py \
+  --image /path/to/question.png \
+  --audio /path/to/narration.mp3 \
+  --out /path/to/lesson.mp4 \
+  --no-layer
 ```
 
-Each coordinate is in an em box: x runs from 0 to 1, y runs from the top (0) to baseline (1). A character may have multiple pen strokes. Missing characters use a clean fallback glyph.
+The local script accepts PNG or JPEG question images. Use the web page or API for PDF uploads. Remove `--no-layer` if you also need the transparent WebM layer.
 
-## n8n form screenshots
+## API and job files
 
-To document the installed n8n version, open the imported workflow, capture the form editor with its four fields visible, then capture a successful execution showing the submitted job id and the saved MP4 node. Store those images in `docs/screenshots/` and add them here. n8n node parameters can vary by minor release; confirm the form and multipart field mapping after import.
+The interactive API reference is at [http://localhost:8000/docs](http://localhost:8000/docs). The health endpoint is [http://localhost:8000/health](http://localhost:8000/health).
+
+The main job endpoints are:
+
+- `POST /jobs` — upload a question file and narration.
+- `GET /jobs/{job_id}` — read job status and progress.
+- `POST /jobs/{job_id}/cancel` — cancel a queued or running job.
+- `GET /jobs/{job_id}/result` — download the finished MP4.
+- `GET /jobs/{job_id}/preview` — play the finished MP4 in a browser.
+- `GET /jobs/{job_id}/debug` — download diagnostic files for a completed job.
+
+Jobs and outputs are stored in the Docker `jobs` volume. They are removed after the configured retention period, which defaults to 24 hours. Save any video you want to keep before then.
+
+## Troubleshooting
+
+- **The page does not open:** Make sure Docker is running, then check `docker compose ps` and `docker compose logs -f worker`.
+- **The upload is rejected:** Check the file type and size limits above. Audio must be 15 minutes or shorter by default.
+- **Processing seems slow:** The first transcription may download the speech model. Later jobs can reuse the cached model. Check worker logs for the current job stage.
+- **The lesson uses fallback annotations:** Set `ANTHROPIC_API_KEY` in `.env` and recreate the worker. Without a key, the fallback mode is expected.
+
+## Project layout
+
+- `worker/app/` — upload API, transcription, OCR, planning, drawing, and video rendering.
+- `worker/app/static/index.html` — upload and video preview page.
+- `worker/tests/` — automated tests.
+- `n8n/workflow.json` — optional n8n upload workflow.
+- `scripts/` — local runner and utility scripts.
