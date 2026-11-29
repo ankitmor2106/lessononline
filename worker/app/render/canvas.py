@@ -82,8 +82,18 @@ def slice_polyline(points: list[list[float]], start: float, end: float) -> list[
 
 
 def draw_stroke_increment(canvas: InkCanvas, segment: dict[str, Any], start: float, end: float,
-                          color: str, base_width: float) -> None:
+                          color: str, base_width: float) -> tuple[int, int, int, int] | None:
     points = segment.get("path", [])
     partial = slice_polyline(points, start, end)
-    canvas.draw_path(partial, color, base_width * float(segment.get("width_factor", 1.0)),
-                     float(segment.get("alpha", 1.0)))
+    if len(partial) < 2:
+        return None
+    width = max(1.0, base_width * float(segment.get("width_factor", 1.0)))
+    canvas.draw_path(partial, color, width, float(segment.get("alpha", 1.0)))
+    # Include the round caps and the antialiasing fringe at both ends.
+    margin = width / 2 + 2
+    xs, ys = zip(*partial)
+    left = max(0, math.floor(min(xs) - margin))
+    top = max(0, math.floor(min(ys) - margin))
+    right = min(canvas.width, math.ceil(max(xs) + margin) + 1)
+    bottom = min(canvas.height, math.ceil(max(ys) + margin) + 1)
+    return (left, top, right, bottom) if left < right and top < bottom else None
