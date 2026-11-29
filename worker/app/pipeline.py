@@ -17,7 +17,6 @@ from app.ink.humanize import clamp_strokes, humanize_strokes
 from app.ink.glyphs import HersheyGlyphs
 from app.ink.layout import Stroke, layout_markup
 from app.ink.marks import draw_mark
-from app.planner.llm_client import AnthropicLLMClient
 from app.planner.planner import plan_annotations
 from app.planner.resolver import resolve_targets
 from app.planner.schema import Plan, Write
@@ -170,18 +169,10 @@ def run_pipeline(
     record("ocr_space", started)
 
     started = stage("planning", 0.36)
-    cache_dir = settings.job_root / ".plan-cache"
-    client = None
-    if settings.anthropic_api_key:
-        client = AnthropicLLMClient(settings.anthropic_api_key, settings.llm_model, settings.llm_timeout_seconds)
     selected_language = options.get("language")
     if selected_language in {None, "auto"}:
         selected_language = transcript.get("language", "unknown")
-    plan = plan_annotations(
-        normalized_image, transcript["words"], tokens, space,
-        str(selected_language), client,
-        cache_dir, settings.llm_model,
-    )
+    plan = plan_annotations(transcript["words"], tokens, space, str(selected_language))
     warnings.extend(plan.warnings)
     _plan_json(plan, directory / "plan.json")
     record("planning", started)

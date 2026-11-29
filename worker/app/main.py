@@ -207,11 +207,9 @@ def health() -> JSONResponse:
         "pdf_support": shutil.which("pdfinfo") is not None and shutil.which("pdftoppm") is not None,
         "whisperx_import": importlib.util.find_spec("whisperx") is not None,
         "whisper_model_configured": bool(settings.whisper_model),
-        "anthropic_configured": bool(settings.anthropic_api_key),
     }
     required = all(checks[key] for key in (
         "ffmpeg", "ffprobe", "tesseract", "tesseract_eng_hin", "pdf_support",
         "whisperx_import", "whisper_model_configured",
     ))
-    return JSONResponse({"status": "ok" if required else "degraded", "checks": checks,
-                         "planning_mode": "anthropic" if settings.anthropic_api_key else "fallback"})
+    return JSONResponse({"status": "ok" if required else "degraded", "checks": checks})

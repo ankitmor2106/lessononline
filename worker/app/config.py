@@ -10,8 +10,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    anthropic_api_key: str | None = None
-    llm_model: str = "claude-sonnet-5-5"
     whisper_model: str = "small"
     whisper_device: str = "cpu"
     whisper_compute_type: str = "int8"
@@ -26,7 +24,6 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     tesseract_lang: str = "eng+hin"
     ffmpeg_timeout_seconds: int = Field(default=600, ge=5, le=3600)
-    llm_timeout_seconds: int = Field(default=90, ge=5, le=600)
     max_write_speed: float = Field(default=0.55, gt=0.01, le=5.0)
 
     @field_validator("log_level")

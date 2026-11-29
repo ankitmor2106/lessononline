@@ -19,8 +19,6 @@ dependencies = [
   "pytesseract==0.3.13",
   "whisperx==3.8.6",
   "faster-whisper==1.2.1",
-  "anthropic==0.50.0",
-  "httpx==0.28.1",
 ]
 
 [project.optional-dependencies]
@@ -44,7 +42,7 @@ app = ["static/*.html"]
 testpaths = ["worker/tests"]
 asyncio_mode = "auto"
 pythonpath = ["worker"]
-markers = ["live: requires an active Anthropic API key", "integration: exercises the media pipeline"]
+markers = ["integration: exercises the media pipeline"]
 
 [tool.ruff]
 line-length = 100

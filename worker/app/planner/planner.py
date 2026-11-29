@@ -1,18 +1,11 @@
-"""Plan generation, bounded repair attempts, semantic checks, and fallback."""
+"""Build annotation plans from aligned narration and question-page text."""
 
-import hashlib
-import json
 import logging
 import re
-from pathlib import Path
 from typing import Any
 
-from pydantic import ValidationError
-
-from app.planner.llm_client import LLMClient
-from app.planner.prompts import PROMPT_VERSION, SYSTEM_PROMPT, make_user_prompt
 from app.planner.schema import MAX_PLAN_ITEMS, Hover, Mark, Plan, Write
-from app.utils.errors import ModelError, PlanError
+from app.utils.errors import PlanError
 
 logger = logging.getLogger(__name__)
 
@@ -448,12 +441,6 @@ def _spoken_option_choice(words: list[dict[str, Any]]) -> tuple[str, int] | None
     return None
 
 
-def strip_json_fence(raw: str) -> str:
-    text = raw.strip()
-    match = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, flags=re.IGNORECASE | re.DOTALL)
-    return match.group(1).strip() if match else text
-
-
 def semantic_validate(plan: Plan, words: list[dict[str, Any]], ocr_tokens: list[dict[str, Any]]) -> Plan:
     valid_ids = {str(token["id"]) for token in ocr_tokens}
     count = len(words)
@@ -507,7 +494,7 @@ def semantic_validate(plan: Plan, words: list[dict[str, Any]], ocr_tokens: list[
     return plan.model_copy(update={"items": fixed, "warnings": new_warnings[:30]})
 
 
-def fallback_plan(
+def build_annotation_plan(
     language: str,
     words: list[dict[str, Any]],
     ocr_tokens: list[dict[str, Any]],
@@ -538,10 +525,10 @@ def fallback_plan(
             end = ((i + 1) * len(words) // hover_count) - 1
             items.append(Hover(
                 id=f"hover{i}", type="hover", target=None, anchor_start=start, anchor_end=end,
-                reason="Fallback motion while narration is spoken",
+                reason="Pointer follows the narration when no writing region is available",
             ))
         return Plan(version=1, language=language or "unknown", items=items,
-                    warnings=["LLM plan unavailable; used deterministic hover fallback"])
+                    warnings=["The built-in planner created safe page marks and pointer motion."])
 
     line_grid = space.get("line_grid", [])
     available_lines = len(line_grid) if isinstance(line_grid, list) and line_grid else 1
@@ -741,57 +728,15 @@ def fallback_plan(
     items = [event[3] for event in events][:MAX_PLAN_ITEMS]
     return Plan(
         version=1, language=language or "unknown", items=items,
-        warnings=["LLM plan unavailable; wrote equation-like narration and hovered filler speech"],
+        warnings=["The built-in planner created annotations from the narration and question page."],
     )
 
 
-def _cache_key(image_path: Path, words: list[dict[str, Any]], prompt_version: str, model: str, language: str) -> str:
-    digest = hashlib.sha256(image_path.read_bytes())
-    digest.update(json.dumps(words, ensure_ascii=False, sort_keys=True).encode())
-    digest.update(prompt_version.encode())
-    digest.update(model.encode())
-    digest.update(language.encode())
-    return digest.hexdigest()
-
-
 def plan_annotations(
-    image_path: Path,
     words: list[dict[str, Any]],
     ocr_tokens: list[dict[str, Any]],
     space: dict[str, Any],
     language: str,
-    client: LLMClient | None,
-    cache_dir: Path,
-    model: str,
-    max_attempts: int = 3,
 ) -> Plan:
-    key = _cache_key(image_path, words, PROMPT_VERSION, model, language)
-    cache_path = cache_dir / f"plan-{key}.json"
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    if cache_path.exists():
-        try:
-            cached = Plan.model_validate_json(cache_path.read_text(encoding="utf-8"))
-            return semantic_validate(cached, words, ocr_tokens)
-        except (ValidationError, PlanError, OSError):
-            cache_path.unlink(missing_ok=True)
-    if client is None:
-        return fallback_plan(language, words, ocr_tokens, space)
-    user_prompt = make_user_prompt(words, ocr_tokens, space, Plan.model_json_schema(), language)
-    last_error = "unknown planning error"
-    for attempt in range(max_attempts):
-        prompt = user_prompt if attempt == 0 else f"{user_prompt}\n\nRepair the prior response. Validation error: {last_error}"
-        try:
-            raw = strip_json_fence(client.plan(image_path, prompt, SYSTEM_PROMPT))
-            parsed = Plan.model_validate_json(raw)
-            result = semantic_validate(parsed, words, ocr_tokens)
-            cache_path.write_text(result.model_dump_json(indent=2), encoding="utf-8")
-            return result
-        except ModelError:
-            last_error = "The planning service request failed; try again and return valid JSON."
-            logger.warning("Planning service request failed on attempt %d/%d", attempt + 1, max_attempts)
-        except (ValidationError, PlanError, json.JSONDecodeError) as exc:
-            last_error = str(exc)[:1500]
-            logger.warning("Plan validation failed on attempt %d/%d: %s", attempt + 1, max_attempts, last_error)
-    result = fallback_plan(language, words, ocr_tokens, space)
-    result = result.model_copy(update={"warnings": [*result.warnings, "LLM output invalid after repair attempts"]})
-    return result
+    """Create and validate annotations using the built-in transcript planner."""
+    return semantic_validate(build_annotation_plan(language, words, ocr_tokens, space), words, ocr_tokens)
