@@ -165,17 +165,10 @@ def get_annotations(job_id: str) -> JSONResponse:
     directory = _review_job_directory(job_id)
     try:
         plan = Plan.model_validate_json((directory / "plan.json").read_text(encoding="utf-8"))
-        transcript = json.loads((directory / "transcript.json").read_text(encoding="utf-8"))
-        tokens = json.loads((directory / "ocr.json").read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError, ValidationError) as exc:
+    except (OSError, ValidationError) as exc:
         logger.exception("Could not load annotation review data for job %s", job_id)
         raise HTTPException(status_code=500, detail="Could not load the annotation review") from exc
-    words = [{key: word.get(key) for key in ("i", "text", "start", "end")}
-             for word in transcript.get("words", [])]
-    readable_tokens = [{"id": token.get("id"), "text": token.get("text")}
-                       for token in tokens if token.get("id")]
-    return JSONResponse({"plan": plan.model_dump(mode="json"), "words": words,
-                         "tokens": readable_tokens})
+    return JSONResponse({"plan": plan.model_dump(mode="json")})
 
 
 @app.post("/jobs/{job_id}/annotations")

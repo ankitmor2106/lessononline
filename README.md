@@ -39,7 +39,7 @@ docker compose down
 1. Select a question image or PDF. For a PDF, enter the page number to use.
 2. Select the narration audio and choose its language, or keep automatic detection.
 3. Choose the pointer color and select **Create my lesson video**.
-4. When the annotation review appears, edit any written text or remove annotations you do not want. Each item stays timed to the spoken words shown with it.
+4. When the review appears, edit or remove the text that will be written on the page. Pointer movements and page marks are not listed there.
 5. Select **Use annotations and make video**, then preview or download the MP4 when it is ready.
 
 The upload page shows upload and processing progress. You can cancel a queued or running job. Fast processing is applied automatically: it keeps the 30 fps animation, uses a quicker MP4 encoder, and limits the question page to 1600 pixels on its longest edge. This reduces the work needed to draw each frame; the MP4 may be larger and very small print may have less detail. The local command-line runner has a `--full-resolution` option for up to 2160 px of page detail.

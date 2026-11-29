@@ -182,8 +182,8 @@
       <div class="progress-track" id="progress-track"><div class="progress-value" id="progress-value"></div></div>
       <div class="stage-row" id="stage-row"><span id="stage-label">Waiting to start</span><span id="progress-label">0%</span></div>
       <section class="annotation-review" id="annotation-review" hidden>
-        <h3>Review your annotations</h3>
-        <p class="annotation-review-intro">Check what will be written on the page. Edit written text or remove an annotation. Each item stays timed to the spoken words shown below it.</p>
+        <h3>Text written on the page</h3>
+        <p class="annotation-review-intro">Edit or remove any text before the video is made.</p>
         <div class="annotation-list" id="annotation-list" aria-live="polite"></div>
         <p class="annotation-review-error" id="annotation-review-error" role="alert"></p>
         <div class="annotation-review-actions">
@@ -338,69 +338,40 @@
         }
       }
 
-      function spokenContext(item, words) {
-        const phrase = words
-          .filter((word) => word.i >= item.anchor_start && word.i <= item.anchor_end)
-          .map((word) => word.text)
-          .join(' ');
-        return phrase || 'spoken explanation';
-      }
-
       function renderAnnotationReview(data) {
         reviewPlan = data.plan;
-        const tokenText = new Map(data.tokens.map((token) => [token.id, token.text]));
-        const writtenText = new Map(reviewPlan.items
-          .filter((item) => item.type === 'write')
-          .map((item) => [item.id, item.text]));
         annotationList.replaceChildren();
-        if (!reviewPlan.items.length) {
+        const writtenItems = reviewPlan.items
+          .map((item, planIndex) => ({ item, planIndex }))
+          .filter(({ item }) => item.type === 'write');
+        if (!writtenItems.length) {
           const empty = document.createElement('p');
           empty.className = 'annotation-description';
-          empty.textContent = 'No writing or marks were planned for this narration. You can still continue to make the video.';
+          empty.textContent = 'No text is planned to be written on the page.';
           annotationList.append(empty);
           return;
         }
-        reviewPlan.items.forEach((item, index) => {
+        writtenItems.forEach(({ item, planIndex }, index) => {
           const row = document.createElement('article');
           row.className = 'annotation-row';
-          row.dataset.planIndex = String(index);
+          row.dataset.planIndex = String(planIndex);
           const head = document.createElement('div');
           head.className = 'annotation-row-head';
-          const kind = document.createElement('span');
-          kind.className = 'annotation-kind';
-          kind.textContent = item.type === 'write' ? 'Written on the page' : item.type === 'mark' ? 'Page mark' : 'Pointer movement';
           const remove = document.createElement('button');
           remove.type = 'button';
           remove.className = 'annotation-remove';
           remove.textContent = 'Remove';
-          remove.setAttribute('aria-label', 'Remove annotation ' + (index + 1));
+          remove.setAttribute('aria-label', 'Remove written text ' + (index + 1));
           remove.addEventListener('click', () => row.remove());
-          head.append(kind, remove);
+          head.append(remove);
           row.append(head);
-          const context = document.createElement('p');
-          context.className = 'annotation-context';
-          context.textContent = 'Timed to: “' + spokenContext(item, data.words) + '”';
-          row.append(context);
-          if (item.type === 'write') {
-            const editor = document.createElement('textarea');
-            editor.className = 'annotation-text';
-            editor.dataset.annotationText = 'true';
-            editor.maxLength = 300;
-            editor.setAttribute('aria-label', 'Written annotation ' + (index + 1));
-            editor.value = item.text;
-            row.append(editor);
-          } else {
-            const description = document.createElement('div');
-            description.className = 'annotation-description';
-            if (item.type === 'mark') {
-              const targetIds = Array.isArray(item.target) ? item.target : [item.target];
-              const targets = targetIds.map((id) => tokenText.get(id) || writtenText.get(id) || id).join(', ');
-              description.textContent = item.kind + ' ' + (targets ? '“' + targets + '”' : 'the linked writing');
-            } else {
-              description.textContent = 'The pointer follows this part of the explanation.';
-            }
-            row.append(description);
-          }
+          const editor = document.createElement('textarea');
+          editor.className = 'annotation-text';
+          editor.dataset.annotationText = 'true';
+          editor.maxLength = 300;
+          editor.setAttribute('aria-label', 'Written text ' + (index + 1));
+          editor.value = item.text;
+          row.append(editor);
           annotationList.append(row);
         });
       }
