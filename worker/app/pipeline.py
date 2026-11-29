@@ -17,7 +17,7 @@ from app.ink.humanize import clamp_strokes, humanize_strokes
 from app.ink.glyphs import HersheyGlyphs
 from app.ink.layout import Stroke, layout_markup
 from app.ink.marks import draw_mark
-from app.planner.planner import plan_annotations
+from app.planner.planner import plan_annotations, semantic_validate
 from app.planner.resolver import resolve_targets
 from app.planner.schema import Plan, Write
 from app.render.video import render_video
