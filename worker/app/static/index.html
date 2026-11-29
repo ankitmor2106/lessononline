@@ -181,6 +181,10 @@
   </main>
 
   <script>
+    if (window.location.protocol === 'file:') {
+      window.location.replace('http://localhost:8000/');
+    }
+
     (() => {
       const form = document.getElementById('upload-form');
       const questionInput = document.getElementById('question-file');

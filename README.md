@@ -163,6 +163,7 @@ Keep `.env` private; Git ignores it.
 ## Troubleshooting
 
 - **The page does not open:** Check that Docker is running and that `docker compose ps` shows the worker as healthy.
+- **The upload says the connection was interrupted immediately:** Open the app at [http://localhost:8000](http://localhost:8000), not by opening `worker/app/static/index.html` as a file. The file page now redirects automatically.
 - **An upload is rejected:** Check the supported formats, file sizes, and 15-minute audio limit above.
 - **The page stays on uploading:** Check the worker with `docker compose logs -f worker`, then confirm that the health check at [http://localhost:8000/health](http://localhost:8000/health) reports `ok`.
 - **The first job takes a long time:** The speech model may still be downloading. Later jobs can reuse the cached model.
