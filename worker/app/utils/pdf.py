@@ -7,7 +7,9 @@ from pathlib import Path
 from app.utils.errors import InputError
 
 
-def render_pdf_page(source: Path, destination: Path, page_number: int, timeout: int = 30) -> int:
+def render_pdf_page(
+    source: Path, destination: Path, page_number: int, timeout: int = 30, max_edge: int = 2160,
+) -> int:
     """Render one PDF page to a size-limited PNG and return the document page count."""
     try:
         with source.open("rb") as pdf_file:
@@ -38,7 +40,7 @@ def render_pdf_page(source: Path, destination: Path, page_number: int, timeout: 
         rendered = subprocess.run(
             [
                 "pdftoppm", "-f", str(page_number), "-l", str(page_number), "-singlefile",
-                "-scale-to", "2160", "-png", str(source), str(prefix),
+                "-scale-to", str(max_edge), "-png", str(source), str(prefix),
             ],
             capture_output=True,
             text=True,

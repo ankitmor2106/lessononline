@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 from app.utils.errors import InputError, ModelError
 
 logger = logging.getLogger(__name__)
@@ -46,18 +48,15 @@ def make_asr_wav(source: Path, destination: Path, timeout: int = 300) -> float:
 def _is_silent(path: Path, threshold: float = 0.00025) -> bool:
     try:
         with wave.open(str(path), "rb") as wav:
-            frames = wav.readframes(wav.getnframes())
-            if not frames:
-                return True
-            width = wav.getsampwidth()
-            if width != 2:
+            if wav.getsampwidth() != 2:
                 return False
-            count = len(frames) // 2
             total = 0.0
-            for offset in range(0, len(frames), 2):
-                value = int.from_bytes(frames[offset:offset + 2], "little", signed=True) / 32768.0
-                total += value * value
-            return math.sqrt(total / max(count, 1)) < threshold
+            count = 0
+            while frames := wav.readframes(wav.getframerate()):
+                samples = np.frombuffer(frames, dtype="<i2")
+                total += float(np.square(samples.astype(np.float32)).sum(dtype=np.float64))
+                count += samples.size
+            return count == 0 or math.sqrt(total / count) / 32768.0 < threshold
     except (OSError, wave.Error):
         return False
 

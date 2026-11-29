@@ -41,7 +41,7 @@ docker compose down
 3. Choose the pointer color and select **Create my lesson video**.
 4. Wait for processing, then preview or download the MP4.
 
-The upload page shows upload and processing progress. You can cancel a queued or running job.
+The upload page shows upload and processing progress. You can cancel a queued or running job. **Faster processing** is enabled by default: it keeps the 30 fps animation, uses a quicker MP4 encoder, and limits the question page to 1600 pixels on its longest edge, reducing the work needed to draw each frame. Turn it off to retain up to 2160 px of page detail. The fast version may produce a larger MP4 and less detail in very small printed text.
 
 | Input | Supported formats | Default limit |
 | --- | --- | --- |
@@ -110,7 +110,7 @@ python scripts/run_local.py \
   --no-layer
 ```
 
-The MP4 is written to `./out/lesson.mp4`. Remove `--no-layer` if you also want the optional transparent WebM layer.
+The MP4 is written to `./out/lesson.mp4`. Remove `--no-layer` if you also want the optional transparent WebM layer. The runner uses the faster 1600 px page size by default; add `--full-resolution` to keep up to 2160 px.
 
 ### 5. Run the checks
 
@@ -149,6 +149,8 @@ Docker Compose works without a `.env` file. To adjust settings, create `.env` in
 | `WHISPER_DEVICE` | `cpu` | Device used for speech recognition |
 | `WHISPER_COMPUTE_TYPE` | `int8` | Speech-recognition compute type |
 | `JOB_TTL_HOURS` | `24` | How long completed jobs are kept |
+
+For quicker CPU transcription, set `WHISPER_MODEL=base`. The smaller model is faster but may miss more words than `small`.
 
 After changing a setting, restart the worker:
 

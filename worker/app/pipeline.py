@@ -37,7 +37,7 @@ def _json(path: Path, value: Any) -> None:
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
 
 
-def _normalize_image(source: Path, destination: Path) -> dict[str, Any]:
+def _normalize_image(source: Path, destination: Path, max_edge: int = 2160) -> dict[str, Any]:
     try:
         with py_warnings.catch_warnings():
             py_warnings.simplefilter("error", Image.DecompressionBombWarning)
@@ -54,17 +54,18 @@ def _normalize_image(source: Path, destination: Path) -> dict[str, Any]:
     except (OSError, Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
         raise InputError("The uploaded image is corrupt or too large to decode") from exc
     width, height = image.size
-    scale = min(1.0, 2160.0 / max(width, height))
+    scale = min(1.0, max_edge / max(width, height))
     new_width = max(2, int(round(width * scale)))
     new_height = max(2, int(round(height * scale)))
     new_width -= new_width % 2
     new_height -= new_height % 2
     if (new_width, new_height) != image.size:
         image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
-    image.save(destination, format="PNG", optimize=True)
+    image.save(destination, format="PNG", compress_level=1 if max_edge <= 1600 else 6)
     return {
         "original_size": list(original_size), "oriented_size": [width, height],
         "size": [new_width, new_height], "scale_factor": new_width / max(width, 1),
+        "max_edge": max_edge,
     }
 
 
@@ -141,7 +142,8 @@ def run_pipeline(
 
     started = stage("normalizing", 0.02)
     normalized_image = directory / "background.png"
-    image_info = _normalize_image(image_path, normalized_image)
+    max_edge = 1600 if options.get("fast_processing", True) else 2160
+    image_info = _normalize_image(image_path, normalized_image, max_edge=max_edge)
     audio_duration = _probe_audio(audio_path, settings.max_audio_seconds)
     _json(directory / "input.json", {**image_info, "audio_duration": audio_duration})
     record("normalize", started)
@@ -254,6 +256,7 @@ def run_pipeline(
         pointer_color=str(options.get("pointer_color", "red")),
         show_pointer=bool(options.get("show_pointer", True)), item_colors=item_colors,
         export_layer=bool(options.get("export_layer", False)), layer_path=layer_path,
+        fast_processing=bool(options.get("fast_processing", True)),
         timeout=settings.ffmpeg_timeout_seconds, cancel_file=cancel_file,
     )
     record("render", started)

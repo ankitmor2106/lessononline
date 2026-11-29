@@ -74,6 +74,7 @@ def render_video(
     item_colors: dict[str, str] | None = None,
     export_layer: bool = False,
     layer_path: Path | None = None,
+    fast_processing: bool = False,
     timeout: int = 900,
     cancel_file: Path | None = None,
 ) -> dict[str, Any]:
@@ -104,7 +105,8 @@ def render_video(
             command = [
                 "ffmpeg", "-nostdin", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                 "-s", f"{width}x{height}", "-r", str(fps), "-i", "-", "-i", str(audio_path),
-                "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+                "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-preset",
+                "superfast" if fast_processing else "veryfast", "-crf", "18",
                 "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709",
                 "-color_trc", "bt709", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
                 "-movflags", "+faststart", "-t", f"{duration:.6f}", str(target),

@@ -98,7 +98,8 @@ async def create_job(
         await _save_upload(audio, audio_path, settings.max_audio_mb * 1024 * 1024, "Audio")
         if image_ext == ".pdf":
             try:
-                render_pdf_page(source_path, image_path, page_number)
+                max_edge = 1600 if options_model.fast_processing else 2160
+                render_pdf_page(source_path, image_path, page_number, max_edge=max_edge)
             except InputError as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
         try:
